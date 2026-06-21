@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMSGuard — SMS Spam Detector</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap');
+
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d27;
+            --border: #2a2d3a;
+            --accent: #4f8ef7;
+            --text: #e2e8f0;
+            --muted: #64748b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(79,142,247,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(79,142,247,0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .wrapper {
+            position: relative;
+            z-index: 1;
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 48px 20px 80px;
+        }
+
+        .header { text-align: center; margin-bottom: 40px; }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 10px 20px;
+            margin-bottom: 20px;
+        }
+
+        .logo-icon {
+            width: 36px; height: 36px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+        }
+
+        .logo-text {
+            font-family: 'Space Mono', monospace;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+        }
+
+        .card-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--muted);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #charCount { font-family: 'Space Mono', monospace; font-size: 0.75rem; }
+        #charCount.warn { color: #f59e0b; }
+        #charCount.limit { color: #ef4444; }
+
+        textarea {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            padding: 14px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            resize: vertical;
+            min-height: 200px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus { border-color: var(--accent); }
+        textarea::placeholder { color: var(--muted); }
+
+        .btn-analyze {
+            width: 100%;
+            margin-top: 16px;
+            padding: 14px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        .btn-analyze:hover { opacity: 0.9; }
+        .btn-analyze:active { transform: scale(0.99); }
+        .btn-analyze:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .spinner {
+            width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .error-box {
+            background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.3);
+            border-radius: 10px;
+            padding: 14px 18px;
+            color: #fca5a5;
+            font-size: 0.9rem;
+            margin-top: 20px;
+        }
+
+        #result { margin-top: 20px; }
+
+        .result-card {
+            border-radius: 16px;
+            padding: 28px;
+            border: 1px solid;
+            animation: fadeUp 0.35s ease;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-card.ham {
+            background: rgba(16,185,129,0.08);
+            border-color: rgba(16,185,129,0.3);
+        }
+        .result-card.suspicious {
+            background: rgba(245,158,11,0.08);
+            border-color: rgba(245,158,11,0.3);
+        }
+        .result-card.spam {
+            background: rgba(239,68,68,0.08);
+            border-color: rgba(239,68,68,0.3);
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .result-icon {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+        .ham        .result-icon { background: rgba(16,185,129,0.15); }
+        .suspicious .result-icon { background: rgba(245,158,11,0.15); }
+        .spam       .result-icon { background: rgba(239,68,68,0.15); }
+
+        .result-verdict {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        .ham        .result-verdict { color: #34d399; }
+        .suspicious .result-verdict { color: #fbbf24; }
+        .spam       .result-verdict { color: #f87171; }
+
+        .result-sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+
+        .score-section { margin-bottom: 20px; }
+        .score-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .score-value {
+            font-family: 'Space Mono', monospace;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+        .ham        .score-value { color: #34d399; }
+        .suspicious .score-value { color: #fbbf24; }
+        .spam       .score-value { color: #f87171; }
+
+        .bar-track {
+            height: 8px;
+            background: rgba(255,255,255,0.07);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.8s cubic-bezier(.4,0,.2,1);
+        }
+        .ham        .bar-fill { background: #34d399; }
+        .suspicious .bar-fill { background: #fbbf24; }
+        .spam       .bar-fill { background: #f87171; }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .detail-item {
+            background: rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+
+        .detail-item-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .detail-item-value {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .reason-box {
+            background: rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 14px;
+            margin-top: 14px;
+            font-size: 0.88rem;
+            line-height: 1.5;
+            color: var(--text);
+        }
+
+        .reason-box strong {
+            color: var(--muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            display: block;
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">
+            <div class="logo-icon">📱</div>
+            <span class="logo-text">SMSGuard</span>
+        </div>
+        <h1>SMS Spam Detector</h1>
+        <p>Paste any SMS message below — our ML model will classify it instantly.</p>
+    </div>
+
+    <!-- Input Card -->
+    <div class="card">
+        <div class="card-label">
+            <span>SMS Message</span>
+            <span id="charCount">0 / 5000</span>
+        </div>
+        <textarea id="smsInput" maxlength="5000"
+            placeholder="Paste the SMS message text here..."></textarea>
+        <button class="btn-analyze" id="analyzeBtn" onclick="analyze()">
+            <i class="fas fa-search"></i> Analyze SMS
+        </button>
+    </div>
+
+    <!-- Result -->
+    <div id="result"></div>
+
+</div>
+
+<script>
+    const textarea = document.getElementById('smsInput');
+    const charCount = document.getElementById('charCount');
+
+    textarea.addEventListener('input', () => {
+        const len = textarea.value.length;
+        charCount.textContent = `${len} / 5000`;
+        charCount.className = len > 4500 ? 'limit' : len > 4000 ? 'warn' : '';
+    });
+
+    async function analyze() {
+        const text = textarea.value.trim();
+        if (text.length < 5) {
+            document.getElementById('result').innerHTML =
+                `<div class="error-box"><i class="fas fa-exclamation-circle"></i> Please enter at least 5 characters of SMS content.</div>`;
+            return;
+        }
+
+        const btn = document.getElementById('analyzeBtn');
+        btn.disabled = true;
+        btn.innerHTML = `<div class="spinner"></div> Analyzing...`;
+
+        try {
+            const formData = new FormData();
+            formData.append('sms', text);
+
+            const response = await fetch('/analyze', { method: 'POST', body: formData });
+            const data = await response.json();
+
+            if (data.error) {
+                document.getElementById('result').innerHTML =
+                    `<div class="error-box"><i class="fas fa-exclamation-circle"></i> ${data.error}</div>`;
+                return;
+            }
+
+            let cls = '';
+            let icon = '';
+            if (data.result.includes('Ham')) { cls = 'ham'; icon = '✅'; }
+            else if (data.result.includes('Suspicious')) { cls = 'suspicious'; icon = '⚠️'; }
+            else { cls = 'spam'; icon = '🚨'; }
+
+            document.getElementById('result').innerHTML = `
+                <div class="result-card ${cls}">
+                    <div class="result-header">
+                        <div class="result-icon">${icon}</div>
+                        <div>
+                            <div class="result-verdict">${data.result}</div>
+                            <div class="result-sub">Analysis complete</div>
+                        </div>
+                    </div>
+
+                    <div class="score-section">
+                        <div class="score-label">
+                            <span>Spam Risk Score</span>
+                            <span class="score-value">${data.confidence}%</span>
+                        </div>
+                        <div class="bar-track">
+                            <div class="bar-fill" id="barFill" style="width:0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <div class="detail-item-label">ML Spam Probability</div>
+                            <div class="detail-item-value">${data.spam_probability}%</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-item-label">URLs Detected</div>
+                            <div class="detail-item-value">${data.url_count}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-item-label">Latency</div>
+                            <div class="detail-item-value">${data.latency_ms} ms</div>
+                        </div>
+                    </div>
+
+                    <div class="reason-box">
+                        <strong>Why this result?</strong>
+                        ${data.explanation}
+                    </div>
+                </div>`;
+
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    document.getElementById('barFill').style.width = data.confidence + '%';
+                });
+            });
+
+        } catch (err) {
+            document.getElementById('result').innerHTML =
+                `<div class="error-box"><i class="fas fa-exclamation-circle"></i> Something went wrong. Is the server running?</div>`;
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fas fa-search"></i> Analyze SMS`;
+        }
+    }
+
+    // Ctrl+Enter to submit
+    textarea.addEventListener('keydown', e => {
+        if (e.ctrlKey && e.key === 'Enter') analyze();
+    });
+</script>
+</body>
+</html>

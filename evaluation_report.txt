@@ -1,0 +1,46 @@
+=================================================================
+       SMSGUARD — SMS SPAM DETECTION EVALUATION REPORT
+=================================================================
+
+  Dataset       : UCI SMS Spam Collection (data/spam.csv)
+  Total SMS     : 5572  (Ham: 4825  |  Spam: 747)
+  Train / Test  : 80% / 20%  →  4457 / 1115 SMS messages
+
+─────────────────────────────────────────────────────────────────
+  Metric                  Naive Bayes            SVM       Ensemble
+─────────────────────────────────────────────────────────────────
+  Accuracy                     96.41%         98.39%         98.21%
+  Precision                     99.1%         96.45%         99.24%
+  Recall (Sensitivity)         73.83%         91.28%         87.25%
+  F1 Score                     84.62%         93.79%         92.86%
+─────────────────────────────────────────────────────────────────
+
+─────────────────────────────────────────────────────────────────
+  Operational Performance    Naive Bayes            SVM       Ensemble
+─────────────────────────────────────────────────────────────────
+  Train Time (s)               0.003s         3.632s            N/A
+  Latency (ms/SMS)           0.0006ms       0.1144ms       0.1428ms
+─────────────────────────────────────────────────────────────────
+
+─────────────────────────────────────────────────────────────────
+  ENSEMBLE CONFUSION MATRIX
+─────────────────────────────────────────────────────────────────
+                   Predicted Ham    Predicted Spam
+  Actual Ham            965            1
+  Actual Spam           19             130
+
+  True Negatives  (ham correctly identified) : 965
+  False Positives (ham wrongly flagged spam) : 1
+  False Negatives (spam missed)              : 19
+  True Positives  (spam correctly caught)    : 130
+
+─────────────────────────────────────────────────────────────────
+  METRIC DEFINITIONS
+─────────────────────────────────────────────────────────────────
+  Accuracy   : % of all SMS messages classified correctly
+  Precision  : Of SMS flagged as spam, how many actually were spam
+  Recall     : Of all real spam SMS, how many were caught (Sensitivity)
+  F1 Score   : Harmonic mean of Precision and Recall
+  Latency    : Average inference time per single SMS message
+
+=================================================================

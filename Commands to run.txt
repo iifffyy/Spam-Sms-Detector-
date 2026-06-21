@@ -1,0 +1,7 @@
+cd C:\Users\sadia\Desktop\phishing_detector
+venv\Scripts\activate
+python app.py
+
+
+python evaluate_models.py
+type evaluation_report.txt
